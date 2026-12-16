@@ -34,6 +34,12 @@ fsspec==2026.9.0
     # via torch
 grpcio==1.86.1
     # via tensorboard
+imageio==2.38.0 ; python_full_version < '3.11'
+    # via metamizer
+imageio==2.38.2 ; python_full_version >= '3.11'
+    # via metamizer
+imageio-ffmpeg==0.8.2
+    # via metamizer
 jinja2==3.1.6
     # via torch
 kiwisolver==1.5.1
@@ -63,6 +69,7 @@ networkx==3.7 ; python_full_version >= '3.12'
 numpy==2.2.6 ; python_full_version < '3.11'
     # via
     #   contourpy
+    #   imageio
     #   matplotlib
     #   metamizer
     #   opencv-python
@@ -72,6 +79,7 @@ numpy==2.2.6 ; python_full_version < '3.11'
 numpy==2.4.6 ; python_full_version == '3.11.*'
     # via
     #   contourpy
+    #   imageio
     #   matplotlib
     #   metamizer
     #   opencv-python
@@ -81,6 +89,7 @@ numpy==2.4.6 ; python_full_version == '3.11.*'
 numpy==2.5.5 ; python_full_version >= '3.12'
     # via
     #   contourpy
+    #   imageio
     #   matplotlib
     #   metamizer
     #   opencv-python
@@ -167,11 +176,13 @@ packaging==26.4
     #   tensorboard
 pillow==12.3.0 ; python_full_version < '3.11'
     # via
+    #   imageio
     #   matplotlib
     #   metamizer
     #   tensorboard
 pillow==13.0.0 ; python_full_version >= '3.11'
     # via
+    #   imageio
     #   matplotlib
     #   metamizer
     #   tensorboard

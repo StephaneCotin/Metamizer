@@ -8,6 +8,7 @@ from Logger import Logger
 import torch
 import numpy as np
 from get_param import params,toCuda,toCpu,get_hyperparam,toDType
+from visualization import video
 from derivatives import laplace
 import time
 import os
@@ -18,7 +19,7 @@ logger = Logger(get_hyperparam(params),use_csv=False,use_tensorboard=False)
 
 save = False#True#
 if save:
-	path = f"plots/{get_hyperparam(params).replace(' ','_').replace(';','_')}/wave/C_{C}"
+	path = f"plots/{get_hyperparam(params).replace(' ','_').replace(';','_')}/wave/C_{params.c}"
 	os.makedirs(path,exist_ok=True)
 	frame = 0
 
@@ -131,7 +132,7 @@ with torch.no_grad():
 					plt.pause(0.01)
 				
 				if True:
-					plt.figure(num=1,figsize=(20,20),dpi=200)
+					plt.figure(num=1,figsize=(8,8),dpi=100) # was 20x20 inches @ 200 dpi (4000x4000 px): too large for live display, the window stayed empty on macOS
 					plt.clf()
 					fig = plt.figure(num=1); ax = fig.add_subplot(1,1,1,projection="3d",computed_zorder=False) # reuse the cleared figure 1 (plt.subplots(num=1) raises on recent matplotlib if figure 1 exists)
 					
@@ -182,6 +183,7 @@ with torch.no_grad():
 					ax.set_ylim(-1, params.height+1)
 					plt.title(f"timestep: {dataset.T[0].cpu().numpy()[0]}")
 					
+					video.add_figure() # export frame if --video is set
 					if save:
 						plt.savefig(f"{path}/{str(frame).zfill(4)}.png", bbox_inches='tight')
 						frame += 1

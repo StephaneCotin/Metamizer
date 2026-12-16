@@ -8,6 +8,7 @@ from Logger import Logger
 import torch
 import numpy as np
 from get_param import params,toCuda,toCpu,get_hyperparam,toDType
+from visualization import video
 import time
 import os
 
@@ -118,6 +119,7 @@ with torch.no_grad():
 					ax.set_ylim(-params.height*0.6, params.height*0.6)
 					plt.title(f"timestep: {original_dataset.T[index].cpu().numpy()[0]}")
 				
+					video.add_figure() # export frame if --video is set
 					if save:
 						plt.savefig(f"{path}/{str(frame).zfill(4)}.png",dpi=dpi)
 						frame += 1

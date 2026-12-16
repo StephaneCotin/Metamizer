@@ -6,6 +6,7 @@ from Logger import Logger
 import torch
 import numpy as np
 from get_param import params,toCuda,toCpu,get_hyperparam,toDType
+from visualization import video
 import time
 import os
 from derivatives import dx,dy,laplace
@@ -16,7 +17,7 @@ logger = Logger(get_hyperparam(params),use_csv=False,use_tensorboard=False)
 D = params.D#10#2#0.5#0.3#0.1#
 save = False#True#
 if save:
-	path = f"plots/{get_hyperparam(params).replace(' ','_').replace(';','_')}/diffusion/D_{D}"
+	path = f"plots/{get_hyperparam(params).replace(' ','_').replace(';','_')}/diffusion/D_{params.D}"
 	os.makedirs(path,exist_ok=True)
 	frame = 0
 dpi = 200
@@ -158,6 +159,7 @@ with torch.no_grad():#enable_grad():#
 					plt.axis('off')
 					plt.title(f"timestep: {dataset.T[0].cpu().numpy()[0]}")
 					
+					video.add_figure() # export frame if --video is set
 					if save:
 						plt.savefig(f"{path}/{str(frame).zfill(4)}.png",dpi=dpi)
 						frame += 1

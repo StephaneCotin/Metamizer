@@ -7,6 +7,7 @@ from Logger import Logger
 import torch
 import numpy as np
 from get_param import params,toCuda,toCpu,get_hyperparam,toDType
+from visualization import video
 import time
 import os
 from derivatives import vector2HSV, rot_mac, staggered2normal
@@ -171,6 +172,7 @@ with torch.no_grad():
 						plt.axis('off')
 						plt.title(f"timestep: {original_dataset.T[0].cpu().numpy()[0]}")
 						
+						video.add_figure() # export frame if --video is set
 						if save:
 							plt.savefig(f"{path}/{str(frame).zfill(4)}.png",dpi=dpi)
 							frame += 1

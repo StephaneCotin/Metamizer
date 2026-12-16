@@ -216,7 +216,7 @@ class DatasetFluid:
 			object_w = self.max_speed*(np.random.rand()-0.5)*2/object_r # object angular velocity (3/object_r)
 			
 			# 1. generate mesh 2 x [2r x 2r]
-			y_mesh,x_mesh = toCuda(torch.meshgrid([torch.arange(-object_r,object_r+1),torch.arange(-object_r,object_r+1)]))
+			y_mesh,x_mesh = toCuda(torch.meshgrid([torch.arange(-object_r,object_r+1),torch.arange(-object_r,object_r+1)],indexing="ij"))
 			
 			# 2. generate mask
 			mask_ball = ((x_mesh**2+y_mesh**2)<object_r**2).float().unsqueeze(0)
@@ -257,7 +257,7 @@ class DatasetFluid:
 			object_vx,object_vy,object_w = 0,0,0 # object angular velocity
 			
 			# 1. generate mesh 2 x [2r x 2r]
-			y_mesh,x_mesh = toCuda(torch.meshgrid([torch.arange(-object_r,object_r+1),torch.arange(-object_r,object_r+1)]))
+			y_mesh,x_mesh = toCuda(torch.meshgrid([torch.arange(-object_r,object_r+1),torch.arange(-object_r,object_r+1)],indexing="ij"))
 			
 			# 2. generate mask
 			mask_ball = ((x_mesh**2+y_mesh**2)<object_r**2).float().unsqueeze(0)
@@ -464,7 +464,7 @@ class DatasetFluid:
 			
 			
 			# 1. generate mesh 2 x [2r x 2r]
-			y_mesh,x_mesh = toCuda(torch.meshgrid([torch.arange(-object_r,object_r+1),torch.arange(-object_r,object_r+1)]))
+			y_mesh,x_mesh = toCuda(torch.meshgrid([torch.arange(-object_r,object_r+1),torch.arange(-object_r,object_r+1)],indexing="ij"))
 			
 			# 2. generate mask
 			mask_ball = ((x_mesh**2+y_mesh**2)<object_r**2).float().unsqueeze(0)
@@ -552,7 +552,7 @@ class DatasetFluid:
 			self.bc_mask[index,:,:,(self.w-5):self.w]=1
 			
 			# 1. generate mesh 2 x [2r x 2r]
-			y_mesh,x_mesh = toCuda(torch.meshgrid([torch.arange(-object_r,object_r+1),torch.arange(-object_r,object_r+1)]))
+			y_mesh,x_mesh = toCuda(torch.meshgrid([torch.arange(-object_r,object_r+1),torch.arange(-object_r,object_r+1)],indexing="ij"))
 			
 			# 2. generate mask
 			mask_ball = ((x_mesh**2+y_mesh**2)<object_r**2).float().unsqueeze(0)

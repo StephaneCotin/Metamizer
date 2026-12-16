@@ -1,4 +1,5 @@
 from get_param import params,toCuda,toCpu,get_hyperparam,toDType
+from visualization import video
 import matplotlib.pyplot as plt
 from dataset_poisson import DatasetPoisson
 #from setups_multistep_1_channel import Dataset
@@ -298,6 +299,7 @@ with torch.no_grad():#enable_grad():#
 					ax.semilogy(scales)
 					
 				
+					video.add_figure() # export frame if --video is set
 					if save:
 						plt.savefig(f"{path}/{str(frame).zfill(4)}.png",dpi=dpi,bbox_inches="tight")
 						#plt.savefig(f"{path}/{str(frame).zfill(4)}.pdf",dpi=dpi)

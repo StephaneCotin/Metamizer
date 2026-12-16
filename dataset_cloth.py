@@ -117,7 +117,7 @@ class DatasetCloth:
 		x_space = torch.linspace(0,L_0*(w-1),w)
 		y_space = torch.linspace(-L_0*(h-1)/2,L_0*(h-1)/2,h)
 		y_grid,x_grid = torch.meshgrid(y_space,x_space,indexing="ij")
-		self.y_mesh,self.x_mesh = toCuda(torch.meshgrid([torch.arange(0,self.h),torch.arange(0,self.w)]))
+		self.y_mesh,self.x_mesh = toCuda(torch.meshgrid([torch.arange(0,self.h),torch.arange(0,self.w)],indexing="ij"))
 		
 		# cloth state values
 		self.x_0 = toCuda(torch.cat([x_grid.unsqueeze(0),y_grid.unsqueeze(0),torch.zeros(1,h,w)],dim=0))

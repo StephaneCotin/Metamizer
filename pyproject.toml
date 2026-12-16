@@ -17,6 +17,9 @@ dependencies = [
     "tensorboard>=2.6",
     "opencv-python>=4.9",
     "pyamg>=4.2",
+    # video export (--video): imageio-ffmpeg bundles an ffmpeg binary, also for Apple Silicon
+    "imageio>=2.36",
+    "imageio-ffmpeg>=0.5.1",
 ]
 
 [project.optional-dependencies]

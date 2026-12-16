@@ -70,6 +70,12 @@ def get_params():
 	parser.add_argument('--clip_grad_value', default=None, type=float, help='gradient value clipping (default: None)')
 	parser.add_argument('--plot', default=False, type=str2bool, help='plot during training')
 	parser.add_argument('--log', default=True, type=str2bool, help='log models / metrics during training (turn off for debugging)')
+	
+	# Visualization parameters (test_visualize_*.py)
+	parser.add_argument('--display', default=True, type=str2bool, help='show live plot windows (default: True). Use --display=f to run without windows, e.g. together with --video')
+	parser.add_argument('--video', default=None, type=str, help='save the visualization as a video, e.g. --video=wave.mp4 (.gif also works) (default: None)')
+	parser.add_argument('--video_fps', default=25, type=float, help='frames per second of the saved video (default: 25)')
+	parser.add_argument('--video_dpi', default=None, type=float, help='resolution (dpi) of the video frames (default: same as the figure)')
 
 	# Setup parameters
 	parser.add_argument('--height', default=100, type=int, help='cloth height')
