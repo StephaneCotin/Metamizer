@@ -6,7 +6,7 @@ from get_param import params
 from utils import normalize_grads,normalize_grads_scale,has_nan
 from get_param import toDType
 from unet_parts import *
-device = 'cuda' if params.cuda else 'cpu'
+from get_param import device
 
 eps = 1e-12#1e-6#
 

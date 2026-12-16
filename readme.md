@@ -26,19 +26,62 @@ git clone https://github.com/wandeln/Metamizer
 ```
 
 
-Then, create and activate a new conda environment:
+Metamizer uses [uv](https://docs.astral.sh/uv/) to manage its Python environment (no conda needed).
+Install uv once (see the [uv docs](https://docs.astral.sh/uv/getting-started/installation/) for other options):
 
 ``` bash
-conda env create -f environment.yml
-conda activate env_metamizer
+curl -LsSf https://astral.sh/uv/install.sh | sh   # or: brew install uv
 ```
+
+Then, from the repository folder, create the virtual environment (`.venv/`) with the exact versions pinned in `uv.lock`:
+
+``` bash
+cd Metamizer
+uv sync
+```
+
+You can then either prefix every command with `uv run` (e.g. `uv run python test_visualize_poisson.py`), or activate the environment once with `source .venv/bin/activate` and call `python` directly as in the commands below.
+
+Optional extras for the solver comparison in `test_solver_laplace.py`:
+
+``` bash
+uv sync --extra benchmarks        # scikit-sparse (needs SuiteSparse: brew install suite-sparse / apt install libsuitesparse-dev)
+uv sync --extra cuda-benchmarks   # CuPy GPU solvers (Nvidia GPUs only)
+```
+
+If you prefer plain `venv` + `pip` over uv:
+
+``` bash
+python3.12 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+```
+
+(`requirements.txt` is generated from `uv.lock` with `uv export --no-hashes --no-dev --format requirements-txt -o requirements.txt`.)
+
+### GPU acceleration (CUDA, Apple Silicon / Metal, or CPU)
+
+By default, Metamizer picks the best available device automatically (`--device=auto`):
+
+1. `cuda` on machines with an Nvidia GPU (the Linux PyTorch wheels installed by uv already include CUDA 12),
+2. `mps` on Apple Silicon Macs (M1/M2/M3/M4...), which runs on the GPU through Apple's Metal Performance Shaders,
+3. `cpu` otherwise.
+
+You can force a device with `--device=cuda`, `--device=mps` or `--device=cpu` (the old `--cuda=f` flag still works and forces the CPU).
+The selected device and data type are printed at start-up.
+
+Notes for Mac users:
+
+* MPS requires an Apple Silicon Mac. Current PyTorch wheels for macOS need macOS 14 (Sonoma) or newer.
+* Metal does not support 64-bit floats, so on `mps` the simulations run in `float32` instead of the default `float64` (`--dtype=auto`). The visual results are the same, but the loss of the Laplace benchmark bottoms out around 1e-15 instead of 1e-32, so for the high-precision numbers of `test_solver_laplace.py` use `--device=cpu` (or a CUDA GPU).
+* All operations used by Metamizer should be supported by Metal in recent PyTorch versions. If you ever get a `NotImplementedError` mentioning MPS, run `export PYTORCH_ENABLE_MPS_FALLBACK=1` before starting the script so that the missing operation runs on the CPU.
 
 ## Physics Simulations
 
 We provide a pre-trained model so you can get started right away with some physics simulations.  
 If you want to train your own Metamizer models, more information is provided further below.
 
-If you don't have a GPU / CUDA at hand, append "```--cuda=f```" to all of the following commands.
+If you don't have a GPU at hand, Metamizer will run on the CPU automatically (or append "```--device=cpu```" to any of the following commands).
 
 
 ### Laplace / Poisson Equation

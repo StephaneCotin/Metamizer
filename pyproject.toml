@@ -1,0 +1,35 @@
+[project]
+name = "metamizer"
+version = "1.0.0"
+description = "Metamizer: a versatile neural optimizer for fast and accurate physics simulations (ICLR '25)"
+readme = "readme.md"
+license = { file = "LICENSE" }
+requires-python = ">=3.10,<3.14"
+dependencies = [
+    # PyPI wheels of torch ship with Metal (MPS) support on Apple Silicon Macs
+    # and with CUDA 12 support on Linux x86_64, so no extra index is needed.
+    "torch>=2.2",
+    "numpy>=1.26",
+    "scipy>=1.13",
+    "matplotlib>=3.8",
+    "pillow>=10.2",
+    "natsort>=7.1",
+    "tensorboard>=2.6",
+    "opencv-python>=4.9",
+    "pyamg>=4.2",
+]
+
+[project.optional-dependencies]
+# Extra solvers that test_solver_laplace.py compares against.
+# scikit-sparse needs the SuiteSparse C library (macOS: `brew install suite-sparse`, Ubuntu: `apt install libsuitesparse-dev`).
+benchmarks = [
+    "scikit-sparse>=0.4.15",
+]
+# GPU sparse solvers used by test_solver_laplace.py (Nvidia GPUs only, not available on Mac).
+cuda-benchmarks = [
+    "cupy-cuda12x>=13.3; sys_platform == 'linux' or sys_platform == 'win32'",
+]
+
+[tool.uv]
+# The scripts are run directly from the repository root, there is no package to build.
+package = false

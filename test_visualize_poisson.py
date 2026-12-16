@@ -309,7 +309,7 @@ with torch.no_grad():#enable_grad():#
 				if False:
 					plt.figure(num=1,figsize=(20,20),dpi=200)
 					plt.clf()
-					fig, ax = plt.subplots(1,1,subplot_kw={"projection": "3d"},num=1,computed_zorder=False)
+					fig = plt.figure(num=1); ax = fig.add_subplot(1,1,1,projection="3d",computed_zorder=False) # reuse the cleared figure 1 (plt.subplots(num=1) raises on recent matplotlib if figure 1 exists)
 					
 					
 					bc_masks = dataset.bc_mask[0,0].cpu()
