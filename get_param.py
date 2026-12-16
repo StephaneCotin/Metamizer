@@ -1,4 +1,9 @@
+import os
+# Let PyTorch run the few operators that Apple's Metal backend (MPS) lacks on the CPU instead of failing.
+# This only takes effect if get_param is imported before torch; it can also be set in the shell.
+os.environ.setdefault("PYTORCH_ENABLE_MPS_FALLBACK", "1")
 import argparse
+import warnings
 import torch
 
 def str2bool(v):
@@ -12,6 +17,27 @@ def str2bool(v):
 	else:
 		raise argparse.ArgumentTypeError('boolean value expected.')
 
+def resolve_device(params):
+	"""
+	pick the compute device: cuda (Nvidia GPU), mps (Apple Silicon GPU via Metal) or cpu
+	"""
+	cuda_available = torch.cuda.is_available()
+	mps_available = hasattr(torch.backends,"mps") and torch.backends.mps.is_available()
+	
+	if params.device == "auto":
+		if not params.cuda:
+			return "cpu"
+		if cuda_available:
+			return "cuda"
+		if mps_available:
+			return "mps"
+		return "cpu"
+	if params.device == "cuda" and not cuda_available:
+		raise RuntimeError("--device=cuda was requested but CUDA is not available")
+	if params.device == "mps" and not mps_available:
+		raise RuntimeError("--device=mps was requested but Apple MPS is not available (needs an Apple Silicon Mac and macOS 12.3+)")
+	return params.device
+
 def get_params():
 	"""
 	return parameters for training / testing / plotting of models
@@ -24,7 +50,7 @@ def get_params():
 	parser.add_argument('--SMP_model_type', default="Unet", type=str, help='model type used for SMP segmentation nets')
 	parser.add_argument('--SMP_encoder_name', default="resnet34", type=str, help='encoder name used for SMP segmentation nets')
 	parser.add_argument('--hidden_size', default=20, type=int, help='hidden size of network (default: 20)')
-	parser.add_argument('--dtype', default="float64", type=str, help='data type (float32 or float 64) (default: float64)', choices=["float32","float64"])
+	parser.add_argument('--dtype', default="auto", type=str, help='data type of the simulation (default: auto = float64, or float32 on Apple MPS which does not support float64)', choices=["auto","float32","float64"])
 	parser.add_argument('--symmetry_group', default='D4', type=str, help='symmetry group of equivariant CNN (default: D4)',choices=['C1','C2','C4','D1','D2','D4'])
 	
 	# Training parameters
@@ -34,7 +60,8 @@ def get_params():
 	parser.add_argument('--batch_size', default=100, type=int, help='batch size (default: 100)')
 	parser.add_argument('--average_sequence_length', default=1000, type=int, help='average sequence length in dataset (default: 1000)')
 	parser.add_argument('--dataset_size', default=500, type=int, help='size of dataset (default: 1000)')
-	parser.add_argument('--cuda', default=True, type=str2bool, help='use GPU')
+	parser.add_argument('--device', default="auto", type=str, help='compute device (default: auto = cuda if available, else mps (Apple Silicon GPU), else cpu)', choices=["auto","cuda","mps","cpu"])
+	parser.add_argument('--cuda', default=True, type=str2bool, help='use GPU (cuda or mps). --cuda=f forces the CPU (kept for backward compatibility, prefer --device)')
 	parser.add_argument('--ema_beta', default=0.995, type=float, help='ema beta (default: 0.995)')
 	parser.add_argument('--ema_update_after_step', default=None, type=int, help='only after this number of .update() calls will it start updating EMA (default: 100)')
 	parser.add_argument('--ema_update_every', default=1, type=int, help='how often to actually update EMA, to save on compute (default: 1)')
@@ -118,6 +145,14 @@ def get_params():
 	
 	params.ema_update_after_step = params.n_batches_per_epoch*10 if params.ema_update_after_step is None else params.ema_update_after_step
 	
+	params.device = resolve_device(params)
+	
+	if params.dtype == "auto":
+		params.dtype = "float32" if params.device == "mps" else "float64"
+	elif params.dtype == "float64" and params.device == "mps":
+		warnings.warn("Apple MPS does not support float64: falling back to float32.")
+		params.dtype = "float32"
+	
 	if params.dtype == "float16":
 		params.dtype = torch.float16
 	elif params.dtype == "float32":
@@ -129,7 +164,9 @@ def get_params():
 	return params
 
 params = get_params()
-device = 'cuda' if params.cuda else 'cpu'
+device = params.device
+params.cuda = device != "cpu" # True if any GPU (cuda or mps) is used
+print(f"Metamizer: using device '{device}' with dtype {params.dtype}")
 
 def get_hyperparam(params):
 	if params.net == "SymmetricMetamizer":
@@ -142,9 +179,12 @@ def get_load_hyperparam(params):
 	return f"net {params.net}; hs {params.hidden_size}; dt {params.dt};"
 
 def toCuda(x):
+	"""
+	move tensor(s) / modules to the selected device (cuda, mps or cpu). Name kept for backward compatibility.
+	"""
 	if type(x) is tuple or type(x) is list:
-		return [xi.cuda() if params.cuda else xi for xi in x]
-	return x.cuda() if params.cuda else x
+		return [xi.to(device) for xi in x]
+	return x.to(device)
 
 def toCpu(x):
 	if type(x) is tuple or type(x) is list:

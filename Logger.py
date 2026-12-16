@@ -191,7 +191,7 @@ class Logger():
 				break
 		
 		path = 'Logger/{}/{}/states/{}.state'.format(self.name,datetime,index)
-		state = torch.load(path)
+		state = torch.load(path, map_location='cpu', weights_only=False) # load on cpu first, load_state_dict then copies to the model's device
 		
 		if type(model) is not list:
 			model = [model]

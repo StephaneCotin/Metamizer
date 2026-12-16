@@ -73,7 +73,7 @@ with torch.no_grad():
 					
 					plt.figure(1,figsize=(800/dpi,800/dpi),dpi=dpi)
 					plt.clf()
-					fig, ax = plt.subplots(1,1,subplot_kw={"projection": "3d"},num=1,computed_zorder=False)
+					fig = plt.figure(num=1); ax = fig.add_subplot(1,1,1,projection="3d",computed_zorder=False) # reuse the cleared figure 1 (plt.subplots(num=1) raises on recent matplotlib if figure 1 exists)
 					
 					surf = ax.plot_surface(x[0], x[1], x[2], linewidth=0.1, antialiased=False,zorder=4,rstride=1,cstride=1)#,alpha=0.5) # cloth surface
 					

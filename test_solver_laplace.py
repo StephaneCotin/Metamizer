@@ -198,7 +198,10 @@ def pyamg_optimizer(A,b,x0,maxiter,rtol):
 
 # Scipy CG solvers
 from scipy.sparse.linalg import spilu, LinearOperator
-from sksparse.cholmod import cholesky
+try:
+	from sksparse.cholmod import cholesky # optional: needed only for the "IC" preconditioner (uv sync --extra benchmarks)
+except ImportError:
+	cholesky = None
 def scipy_cg_solver(A,b,x0,maxiter,rtol,preconditioner):
 	
 	if preconditioner=="AMG":
@@ -320,10 +323,15 @@ print(f"done after {time.time()-start} s")
 
 
 # cupy version test
-import cupy
-import cupyx
-import cupyx.scipy.sparse
-import cupyx.scipy.sparse.linalg
+# CuPy only works with Nvidia GPUs (uv sync --extra cuda-benchmarks). Without it, the "cuda_*" solvers are skipped (e.g. on Mac).
+try:
+	import cupy
+	import cupyx
+	import cupyx.scipy.sparse
+	import cupyx.scipy.sparse.linalg
+	cupy_available = cupy.cuda.is_available()
+except Exception:
+	cupy_available = False
 
 # apply laplace to bc_values to achieve symmetric values
 cuda_bc_values = toCuda(torch.tensor(bc_values).unsqueeze(0).unsqueeze(0))
@@ -339,13 +347,14 @@ A,b = laplace_to_symmetric_matrix(laplace_bc_values, bc_mask)
 #exit()
 
 x0 = np.zeros((params.height*params.width))
-cp_A = cupyx.scipy.sparse.csc_matrix(A.copy())
-cp_A_diag = cupyx.scipy.sparse.diags(cp_A.diagonal())
-cp_A_diag_inv = cupyx.scipy.sparse.diags(cp_A.diagonal()**-1)
-M = cp_A_diag_inv
+if cupy_available:
+	cp_A = cupyx.scipy.sparse.csc_matrix(A.copy())
+	cp_A_diag = cupyx.scipy.sparse.diags(cp_A.diagonal())
+	cp_A_diag_inv = cupyx.scipy.sparse.diags(cp_A.diagonal()**-1)
+	M = cp_A_diag_inv
 
-cp_b = cupy.asarray(b.copy())
-cp_x0 = cupy.asarray(x0.copy())
+	cp_b = cupy.asarray(b.copy())
+	cp_x0 = cupy.asarray(x0.copy())
 
 # custom number of iterations for different solvers
 
@@ -475,6 +484,12 @@ solvers = {"Metamizer": [lambda A,b,maxiter: neural_solver(maxiter), iterations[
 		,"L-BFGS-B": [lambda A,b,maxiter: scipy_optimizer(maxiter,"L-BFGS-B"), iterations[:10]]}
 """
 
+
+if not cupy_available:
+	skipped = [solver for solver in solvers.keys() if solver.startswith("cuda_")]
+	if len(skipped)>0:
+		print(f"CuPy / CUDA not available: skipping {skipped}")
+	solvers = {solver:v for solver,v in solvers.items() if solver not in skipped}
 
 results = {solver:{"time [s]":[],"loss":[],"loss_gt":[],"iterations":[]} for solver in solvers.keys()}
 
