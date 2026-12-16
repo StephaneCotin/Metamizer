@@ -1,4 +1,5 @@
 import numpy as np
+import warnings
 import torch
 from torch import nn
 from torch.nn.parameter import Parameter
@@ -76,7 +77,9 @@ class Metamizer(nn.Module):
 			:new_hidden_states: list of length batch_size
 		"""
 		bs, c, h, w = grads.shape
-		eps = 1e-40
+		# smallest value used to avoid divisions by zero. 1e-40 is a "denormal" number in float32,
+		# which Apple GPUs (MPS) flush to 0 => 0/0 = NaN at the first iteration. Use at least the smallest normal number of the dtype.
+		eps = max(1e-40, torch.finfo(grads.dtype).tiny)
 		
 		# hidden states for last gradients / last update step / scale
 		hidden_states = [[torch.zeros_like(grads[0:1]),torch.zeros_like(grads[0:1]),torch.ones(1,1,1,1,device=device)*self.initial_scale] if hs is None else hs for hs in hidden_states]
@@ -86,12 +89,12 @@ class Metamizer(nn.Module):
 		last_scales = torch.cat([hs[2] for hs in hidden_states],0)
 		
 		# normalize gradients to achieve scale invariance wrt gradients
-		grad_std = grads.norm(p=2.0,dim=[1,2,3],keepdim=True).detach().clamp_min(eps)/np.sqrt(h*w)
+		grad_std = (grads.norm(p=2.0,dim=[1,2,3],keepdim=True).detach()/np.sqrt(h*w)).clamp_min(eps) # clamp after the division, so the result stays >= eps
 		normalized_grads = 10*torch.tanh(grads/grad_std/10) # "soft" tanh clamping
 		normalized_last_grads = 10*torch.tanh(last_grads/grad_std/10)
 		
 		# normalize last update step to achieve scale invariance wrt update step size
-		step_std = last_steps.norm(p=2.0,dim=[1,2,3],keepdim=True).detach().clamp_min(eps)/np.sqrt(h*w)
+		step_std = (last_steps.norm(p=2.0,dim=[1,2,3],keepdim=True).detach()/np.sqrt(h*w)).clamp_min(eps)
 		normalized_last_steps = 10*torch.tanh(last_steps/step_std/10)
 		
 		# concat inputs and convert to float (half precision works as well but performance difference did not really pay off in our experiments)
@@ -119,6 +122,14 @@ class Metamizer(nn.Module):
 		
 		# update hidden states with new gradients / update step / scale parameters
 		new_hidden_states = [[grads[i:(i+1)].detach(),step[i:(i+1)].detach(),scales[i:(i+1)].detach()] for i,_ in enumerate(hidden_states)]
+		
+		# sanity check (only on a few calls to avoid slowing down the GPU): warn if the update steps contain NaN / inf
+		self.n_calls = getattr(self,"n_calls",0)+1
+		if (self.n_calls <= 10 or self.n_calls % 100 == 0) and not getattr(self,"warned_nonfinite",False):
+			if not torch.isfinite(step).all():
+				self.warned_nonfinite = True
+				warnings.warn(f"Metamizer produced NaN / inf update steps (call {self.n_calls}, device {step.device}, dtype {step.dtype}). "
+					"The simulation results are invalid. Please report this, and try --device=cpu for comparison.")
 		
 		return step, new_hidden_states
 	
