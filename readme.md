@@ -83,6 +83,17 @@ If you want to train your own Metamizer models, more information is provided fur
 
 If you don't have a GPU at hand, Metamizer will run on the CPU automatically (or append "```--device=cpu```" to any of the following commands).
 
+### Saving videos / running without windows
+
+Every `test_visualize_*.py` script can save its main visualization as a video with `--video` (`.mp4`, or `.gif`).
+Add `--display=f` to run without opening any window (faster, also works over SSH):
+
+``` bash
+python test_visualize_wave.py --average_sequence_length=200 --iterations_per_timestep=20 --c=2 --display=f --video=videos/wave.mp4
+```
+
+`--video_fps` sets the frame rate (default 25) and `--video_dpi` the resolution of the frames. The video is finalized when the script ends, also when you stop it with Ctrl+C (the Poisson and Burgers demos run until stopped). No separate ffmpeg install is needed: it comes with the `imageio-ffmpeg` package.
+
 
 ### Laplace / Poisson Equation
 
